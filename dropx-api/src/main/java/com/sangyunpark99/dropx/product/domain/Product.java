@@ -1,8 +1,7 @@
 package com.sangyunpark99.dropx.product.domain;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
+import com.sangyunpark99.dropx.order.domain.Order;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -10,11 +9,12 @@ import java.time.LocalDateTime;
 
 @Entity
 @Getter
+@Table(name = "products")
 @NoArgsConstructor
 public class Product {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String name;
@@ -22,6 +22,10 @@ public class Product {
     private String description;
 
     private int stock;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id")
+    private Order order;
 
     private LocalDateTime createdAt;
 
