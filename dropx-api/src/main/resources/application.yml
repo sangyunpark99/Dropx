@@ -3,25 +3,8 @@ spring:
     name: dropx-api
   profiles:
     default: local
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
 server:
   port: 8080
-
----
-spring:
-  config:
-    activate:
-      on-profile: local
-  datasource:
-    url: jdbc:mysql://localhost:3306/dropx?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-    username: dropx
-    password: dropx
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: update
-    properties:
-      hibernate:
-        format_sql: true
-    show-sql: true
