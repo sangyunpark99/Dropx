@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: pg-api
+  profiles:
+    default: local
+
+server:
+  port: 9090

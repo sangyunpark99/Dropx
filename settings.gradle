@@ -1,0 +1,4 @@
+rootProject.name = 'dropx'
+
+include 'dropx-api'
+include 'pg-api'
