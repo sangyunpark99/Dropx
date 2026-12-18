@@ -1,0 +1,34 @@
+package com.sangyunpark99.dropx.order.domain;
+
+import com.sangyunpark99.dropx.product.domain.Product;
+import com.sangyunpark99.dropx.user.domain.User;
+import jakarta.persistence.*;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "orders")
+@NoArgsConstructor
+public class Order {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    @OneToMany(mappedBy = "order")
+    private List<Product> products = new ArrayList<>();
+
+    private LocalDateTime createdAt;
+
+    public Order(User user) {
+        this.user = user;
+        this.createdAt = LocalDateTime.now();
+    }
+}
