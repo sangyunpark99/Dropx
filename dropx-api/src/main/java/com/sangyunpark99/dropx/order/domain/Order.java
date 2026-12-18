@@ -3,6 +3,7 @@ package com.sangyunpark99.dropx.order.domain;
 import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.user.domain.User;
 import jakarta.persistence.*;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Getter
 @Table(name = "orders")
 @NoArgsConstructor
 public class Order {
