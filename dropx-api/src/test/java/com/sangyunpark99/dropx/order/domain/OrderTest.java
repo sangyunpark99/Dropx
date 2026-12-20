@@ -10,6 +10,15 @@ import static org.assertj.core.api.Assertions.tuple;
 public class OrderTest {
 
     @Test
+    void 주문을_생성하면_READY_상태로_시작한다() {
+        Order order = new Order(new User("사람"));
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.READY);
+        assertThat(order.getCreatedAt()).isNotNull();
+        assertThat(order.getOrderItems()).isEmpty();
+    }
+
+    @Test
     void addOrderItem을_호출하면_Order와_OrderItem이_양쪽_모두_연결된다() {
         Order order = new Order(new User("사람"));
         Product product = new Product("굿즈", "설명", 10);
