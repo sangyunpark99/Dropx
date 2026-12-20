@@ -26,11 +26,14 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST, orphanRemoval = true)
     private List<OrderItem> orderItems = new ArrayList<>();
 
+    private OrderStatus orderStatus;
+
     private LocalDateTime createdAt;
 
     public Order(User user) {
         this.user = user;
         this.createdAt = LocalDateTime.now();
+        this.orderStatus = OrderStatus.READY;
     }
 
         public void addOrderItem(OrderItem orderItem) {
