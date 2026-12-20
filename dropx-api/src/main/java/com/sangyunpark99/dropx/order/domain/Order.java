@@ -1,6 +1,5 @@
 package com.sangyunpark99.dropx.order.domain;
 
-import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.user.domain.User;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -25,7 +24,7 @@ public class Order {
     private User user;
 
     @OneToMany(mappedBy = "order")
-    private List<Product> products = new ArrayList<>();
+    private List<OrderItem> orderItems = new ArrayList<>();
 
     private LocalDateTime createdAt;
 
@@ -33,4 +32,9 @@ public class Order {
         this.user = user;
         this.createdAt = LocalDateTime.now();
     }
+
+        public void addOrderItem(OrderItem orderItem) {
+            this.orderItems.add(orderItem);
+            orderItem.assignOrder(this);
+        }
 }
