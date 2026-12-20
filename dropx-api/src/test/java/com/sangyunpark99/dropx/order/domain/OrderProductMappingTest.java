@@ -34,6 +34,7 @@ public class OrderProductMappingTest {
         em.clear();
 
         Order found = em.find(Order.class, order.getId());
+        assertThat(found.getOrderStatus()).isEqualTo(OrderStatus.READY);
         assertThat(found.getOrderItems()).hasSize(2);
         assertThat(found.getOrderItems())
                 .extracting(item -> item.getProduct().getName())
