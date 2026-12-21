@@ -5,6 +5,7 @@ import com.sangyunpark99.dropx.order.exception.OrderErrorCode;
 import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.user.domain.User;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -214,5 +215,30 @@ public class OrderTest {
         assertThatThrownBy(order::pay).isInstanceOf(BusinessException.class);
         assertThatThrownBy(order::failPayment).isInstanceOf(BusinessException.class);
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void 주문한_사용자면_소유자_검증을_통과한다() {
+        User user = new User("사람");
+        ReflectionTestUtils.setField(user, "id", 1L);
+        Order order = new Order(user);
+
+        order.validateOwner(1L);
+    }
+
+    @Test
+    void 다른_사용자거나_사용자_id가_없으면_ORDER_ACCESS_DENIED_예외가_발생한다() {
+        User user = new User("사람");
+        ReflectionTestUtils.setField(user, "id", 1L);
+        Order order = new Order(user);
+
+        assertThatThrownBy(() -> order.validateOwner(2L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.ORDER_ACCESS_DENIED);
+        assertThatThrownBy(() -> order.validateOwner(null))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.ORDER_ACCESS_DENIED);
     }
 }
