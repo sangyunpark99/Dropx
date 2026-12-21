@@ -1,5 +1,7 @@
 package com.sangyunpark99.dropx.order.domain;
 
+import com.sangyunpark99.dropx.exception.BusinessException;
+import com.sangyunpark99.dropx.order.exception.OrderErrorCode;
 import com.sangyunpark99.dropx.user.domain.User;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -26,6 +28,8 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST, orphanRemoval = true)
     private final List<OrderItem> orderItems = new ArrayList<>();
 
+    private int totalPrice;
+
     private OrderStatus orderStatus;
 
     private LocalDateTime createdAt;
@@ -44,5 +48,30 @@ public class Order {
 
         orderItem.assignOrder(this);
         this.orderItems.add(orderItem);
+        this.totalPrice += orderItem.getPrice() * orderItem.getQuantity();
+    }
+
+    public void startPayment() {
+
+        if(this.orderStatus != OrderStatus.READY) {
+            throw new BusinessException(OrderErrorCode.INVALID_ORDER_STATUS);
+        }
+        this.orderStatus = OrderStatus.PAYMENT_PENDING;
+    }
+
+    public void pay() {
+        if(this.orderStatus != OrderStatus.PAYMENT_PENDING)  {
+            throw new BusinessException(OrderErrorCode.INVALID_ORDER_STATUS);
+        }
+
+        this.orderStatus = OrderStatus.PAID;
+    }
+
+    public void failPayment() {
+        if(this.orderStatus != OrderStatus.PAYMENT_PENDING) {
+            throw new BusinessException(OrderErrorCode.INVALID_ORDER_STATUS);
+        }
+
+        this.orderStatus = OrderStatus.PAYMENT_FAILED;
     }
 }
