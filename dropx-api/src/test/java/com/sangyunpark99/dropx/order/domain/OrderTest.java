@@ -47,8 +47,8 @@ public class OrderTest {
         assertThat(order.getOrderItems())
                 .extracting(OrderItem::getProduct, OrderItem::getQuantity, OrderItem::getPrice)
                 .containsExactly(
-                        tuple(hoodie, 1, 50_000),
-                        tuple(cap, 3, 20_000)
+                        tuple(hoodie, 1L, 50_000L),
+                        tuple(cap, 3L, 20_000L)
                 );
         assertThat(order.getOrderItems())
                 .allSatisfy(item -> assertThat(item.getOrder()).isEqualTo(order));

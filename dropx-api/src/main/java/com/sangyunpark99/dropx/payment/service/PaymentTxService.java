@@ -32,13 +32,13 @@ public class PaymentTxService {
             case SUCCESS -> {
                 order.pay();
                 for(OrderItem item: order.getOrderItems()) {
-                    item.getProduct().confirm(item.getQuantity());
+                    item.getProduct().confirm(Math.toIntExact(item.getQuantity()));
                 }
             }
             case FAILED -> {
                 order.failPayment();
                 for(OrderItem item: order.getOrderItems()) {
-                    item.getProduct().release(item.getQuantity());
+                    item.getProduct().release(Math.toIntExact(item.getQuantity()));
                 }
             }
             case UNKNOWN -> {}

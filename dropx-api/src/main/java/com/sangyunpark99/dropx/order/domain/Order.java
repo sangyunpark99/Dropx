@@ -49,7 +49,7 @@ public class Order {
 
         orderItem.assignOrder(this);
         this.orderItems.add(orderItem);
-        this.totalPrice += orderItem.getPrice() * orderItem.getQuantity();
+        this.totalPrice = Math.addExact(this.totalPrice, Math.multiplyExact(orderItem.getPrice(), orderItem.getQuantity()));
     }
 
     public void validateOwner(Long userId) {
