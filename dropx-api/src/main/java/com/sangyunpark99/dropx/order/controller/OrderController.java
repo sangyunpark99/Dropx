@@ -1,5 +1,6 @@
 package com.sangyunpark99.dropx.order.controller;
 
+import com.sangyunpark99.dropx.auth.LoginUser;
 import com.sangyunpark99.dropx.order.controller.dto.OrderCreateRequest;
 import com.sangyunpark99.dropx.order.service.OrderService;
 import com.sangyunpark99.dropx.payment.facade.PaymentFacade;
@@ -23,7 +24,7 @@ public class OrderController {
     }
 
     @PostMapping("/{orderId}/payments")
-    public ResponseEntity<PaymentResult> confirm(@PathVariable Long orderId) {
-        return ResponseEntity.ok(paymentFacade.pay(orderId));
+    public ResponseEntity<PaymentResult> confirm(@PathVariable Long orderId, @LoginUser Long userId) {
+        return ResponseEntity.ok(paymentFacade.pay(orderId, userId));
     }
 }
