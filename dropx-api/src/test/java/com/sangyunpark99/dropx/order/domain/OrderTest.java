@@ -241,4 +241,66 @@ public class OrderTest {
                 .extracting("errorCode")
                 .isEqualTo(OrderErrorCode.ORDER_ACCESS_DENIED);
     }
+
+    @Test
+    void 총_금액이_long_최대값에_딱_맞으면_추가된다() {
+        Order order = new Order(new User("사람"));
+
+        order.addOrderItem(new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, Long.MAX_VALUE));
+
+        assertThat(order.getTotalPrice()).isEqualTo(Long.MAX_VALUE);
+        assertThat(order.getOrderItems()).hasSize(1);
+    }
+
+    @Test
+    void 큰_가격과_수량의_곱이_long_범위_안이면_정확히_계산된다() {
+        Order order = new Order(new User("사람"));
+        long price = Long.MAX_VALUE / 2;
+
+        order.addOrderItem(new OrderItem(new Product("굿즈", "설명", 10, 10_000), 2, price));
+
+        assertThat(order.getTotalPrice()).isEqualTo(Long.MAX_VALUE - 1);
+    }
+
+    @Test
+    void 가격과_수량의_곱이_long_범위를_넘으면_예외가_발생하고_주문_상태는_그대로다() {
+        Order order = new Order(new User("사람"));
+        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 2, Long.MAX_VALUE);
+
+        assertThatThrownBy(() -> order.addOrderItem(item))
+                .isInstanceOf(ArithmeticException.class);
+
+        assertThat(order.getTotalPrice()).isZero();
+        assertThat(order.getOrderItems()).isEmpty();
+        assertThat(item.getOrder()).isNull();
+    }
+
+    @Test
+    void 합계가_long_범위를_넘으면_예외가_발생하고_기존_항목과_총_금액은_그대로다() {
+        Order order = new Order(new User("사람"));
+        OrderItem first = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, Long.MAX_VALUE);
+        OrderItem second = new OrderItem(new Product("모자", "설명", 10, 10_000), 1, 1);
+        order.addOrderItem(first);
+
+        assertThatThrownBy(() -> order.addOrderItem(second))
+                .isInstanceOf(ArithmeticException.class);
+
+        assertThat(order.getTotalPrice()).isEqualTo(Long.MAX_VALUE);
+        assertThat(order.getOrderItems()).containsExactly(first);
+        assertThat(second.getOrder()).isNull();
+    }
+
+    @Test
+    void 범위_초과로_실패한_뒤에도_정상_항목은_추가할_수_있다() {
+        Order order = new Order(new User("사람"));
+        OrderItem overflow = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 2, Long.MAX_VALUE);
+        OrderItem normal = new OrderItem(new Product("모자", "설명", 10, 10_000), 3, 20_000);
+
+        assertThatThrownBy(() -> order.addOrderItem(overflow))
+                .isInstanceOf(ArithmeticException.class);
+        order.addOrderItem(normal);
+
+        assertThat(order.getTotalPrice()).isEqualTo(60_000);
+        assertThat(order.getOrderItems()).containsExactly(normal);
+    }
 }
