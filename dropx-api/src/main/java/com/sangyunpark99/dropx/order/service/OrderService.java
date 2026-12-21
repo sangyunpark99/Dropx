@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import static com.sangyunpark99.dropx.order.controller.dto.OrderCreateRequest.*;
 
@@ -32,11 +33,15 @@ public class OrderService {
 
         Order order = new Order(user);
 
-        for(Item item: items) {
+        List<Item> sortedItems = items.stream()
+                .sorted(Comparator.comparingLong(Item::productId))
+                .toList();
+
+        for(Item item: sortedItems) {
             long productId = item.productId();
             int quantity = item.quantity();
 
-            Product product = productJpaRepository.findById(productId).orElseThrow(() -> new BusinessException(ProductErrorCode.PRODUCT_NOT_FOUND));
+            Product product = productJpaRepository.findByIdForUpdate(productId).orElseThrow(() -> new BusinessException(ProductErrorCode.PRODUCT_NOT_FOUND));
             int price = product.getPrice();
 
             product.reserve(quantity);
