@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Getter
@@ -49,6 +50,12 @@ public class Order {
         orderItem.assignOrder(this);
         this.orderItems.add(orderItem);
         this.totalPrice += orderItem.getPrice() * orderItem.getQuantity();
+    }
+
+    public void validateOwner(Long userId) {
+        if(userId == null || !Objects.equals(this.user.getId(), userId)) {
+            throw new BusinessException(OrderErrorCode.ORDER_ACCESS_DENIED);
+        }
     }
 
     public void startPayment() {
