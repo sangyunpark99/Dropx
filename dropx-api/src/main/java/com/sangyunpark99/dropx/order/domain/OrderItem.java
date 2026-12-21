@@ -38,6 +38,9 @@ public class OrderItem {
     }
 
     void assignOrder(Order order) {
+        if(this.order != null && this.order != order) {
+            throw new IllegalArgumentException("이미 다른 주문에 속한 항목입니다.");
+        }
         this.order = order;
     }
 }
