@@ -12,7 +12,7 @@ public record OrderCreateRequest(
         Long userId,
 
         @NotEmpty
-        List<@Valid Item> items
+        List<@NotNull @Valid Item> items
 ) {
 
     public record Item(
