@@ -16,8 +16,9 @@ public class PaymentTxService {
     private final OrderJpaRepository orderJpaRepository;
 
     @Transactional
-    public PaymentCommand prepare(Long orderId) {
+    public PaymentCommand prepare(Long orderId, Long userId) {
         Order order = orderJpaRepository.findById(orderId).orElseThrow(() -> new BusinessException(OrderErrorCode.ORDER_NOT_FOUND));
+        order.validateOwner(userId);
         order.startPayment();
 
         return new PaymentCommand("order-" + orderId, orderId, order.getTotalPrice());
