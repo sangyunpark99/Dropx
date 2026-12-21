@@ -161,4 +161,38 @@ public class OrderProductMappingTest {
                 .extracting(item -> item.getOrder().getId())
                 .containsExactlyInAnyOrder(order1.getId(), order2.getId());
     }
+
+    @Test
+    void 같은_상품을_담은_주문_중_B를_삭제하면_B의_OrderItem만_삭제된다() {
+        User user = new User("사람");
+        Product product = new Product("상품A", "설명", 10);
+        em.persist(user);
+        em.persist(product);
+
+        Order orderA = new Order(user);
+        Order orderB = new Order(user);
+        OrderItem itemA = new OrderItem(product, 1, 10_000);
+        OrderItem itemB = new OrderItem(product, 2, 10_000);
+        orderA.addOrderItem(itemA);
+        orderB.addOrderItem(itemB);
+        em.persist(orderA);
+        em.persist(orderB);
+        em.flush();
+        em.clear();
+
+        em.remove(em.find(Order.class, orderB.getId()));
+        em.flush();
+        em.clear();
+
+        assertThat(em.find(Order.class, orderB.getId())).isNull();
+        assertThat(em.find(OrderItem.class, itemB.getId())).isNull();
+
+        OrderItem foundItemA = em.find(OrderItem.class, itemA.getId());
+        assertThat(foundItemA).isNotNull();
+        assertThat(foundItemA.getOrder().getId()).isEqualTo(orderA.getId());
+        assertThat(foundItemA.getProduct().getId()).isEqualTo(product.getId());
+
+        assertThat(em.find(Order.class, orderA.getId()).getOrderItems()).hasSize(1);
+        assertThat(em.find(Product.class, product.getId())).isNotNull();
+    }
 }
