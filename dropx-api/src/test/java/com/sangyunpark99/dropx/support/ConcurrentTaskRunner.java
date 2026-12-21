@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -17,10 +18,10 @@ import java.util.concurrent.TimeUnit;
 public class ConcurrentTaskRunner {
 
     private static final Duration TERMINATION_TIMEOUT = Duration.ofSeconds(30);
+    private static final Set<ExecutorService> RUNNING_EXECUTORS = ConcurrentHashMap.newKeySet();
 
     private final int threadPoolSize;
     private final Duration timeout;
-    private boolean terminated = true;
 
     public ConcurrentTaskRunner(int threadPoolSize, Duration timeout) {
         this.threadPoolSize = threadPoolSize;
@@ -28,8 +29,10 @@ public class ConcurrentTaskRunner {
     }
 
     public Result run(List<? extends Callable<?>> tasks) throws InterruptedException {
+        assertNoRunningTasks();
+
         ExecutorService executor = Executors.newFixedThreadPool(threadPoolSize);
-        terminated = false;
+        RUNNING_EXECUTORS.add(executor);
 
         CountDownLatch start = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(tasks.size());
@@ -57,10 +60,12 @@ public class ConcurrentTaskRunner {
                         .formatted(timeout.toSeconds(), done.getCount()));
             }
         } finally {
-            terminated = shutdownAndAwaitTermination(executor);
+            if (shutdownAndAwaitTermination(executor)) {
+                RUNNING_EXECUTORS.remove(executor);
+            }
         }
 
-        if (!terminated) {
+        if (RUNNING_EXECUTORS.contains(executor)) {
             throw new IllegalStateException("executor 가 %d초 안에 종료되지 않았습니다."
                     .formatted(TERMINATION_TIMEOUT.toSeconds()));
         }
@@ -73,8 +78,12 @@ public class ConcurrentTaskRunner {
         return new Result(List.copyOf(successes), List.copyOf(errors));
     }
 
-    public boolean isTerminated() {
-        return terminated;
+    public static void assertNoRunningTasks() {
+        RUNNING_EXECUTORS.removeIf(ExecutorService::isTerminated);
+        if (!RUNNING_EXECUTORS.isEmpty()) {
+            throw new IllegalStateException("종료되지 않은 동시성 테스트 작업이 남아 있어 DB 작업을 중단합니다. (executor %d개)"
+                    .formatted(RUNNING_EXECUTORS.size()));
+        }
     }
 
     private static boolean shutdownAndAwaitTermination(ExecutorService executor) {

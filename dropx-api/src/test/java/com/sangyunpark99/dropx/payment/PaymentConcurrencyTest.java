@@ -64,14 +64,13 @@ class PaymentConcurrencyTest {
 
     @BeforeEach
     void setUp() {
+        ConcurrentTaskRunner.assertNoRunningTasks();
         fakePaymentClient.willReturn(PaymentResultStatus.SUCCESS);
     }
 
     @AfterEach
     void tearDown() {
-        if (!runner.isTerminated()) {
-            throw new IllegalStateException("동시성 작업이 아직 실행 중이라 DB 정리를 하지 않습니다.");
-        }
+        ConcurrentTaskRunner.assertNoRunningTasks();
         fakePaymentClient.willReturn(PaymentResultStatus.SUCCESS);
         jdbcTemplate.update("delete from order_item");
         jdbcTemplate.update("delete from orders");

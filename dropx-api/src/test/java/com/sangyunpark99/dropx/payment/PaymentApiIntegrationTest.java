@@ -11,6 +11,7 @@ import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.product.repository.ProductJpaRepository;
 import com.sangyunpark99.dropx.user.domain.User;
 import com.sangyunpark99.dropx.user.repository.UserJpaRepository;
+import com.sangyunpark99.dropx.support.ConcurrentTaskRunner;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,7 @@ class PaymentApiIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        ConcurrentTaskRunner.assertNoRunningTasks();
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
         fakePaymentClient.willReturn(PaymentResultStatus.SUCCESS);
 
@@ -76,6 +78,7 @@ class PaymentApiIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        ConcurrentTaskRunner.assertNoRunningTasks();
         fakePaymentClient.willReturn(PaymentResultStatus.SUCCESS);
         jdbcTemplate.update("delete from order_item");
         jdbcTemplate.update("delete from orders");
