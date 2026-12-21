@@ -27,8 +27,8 @@ public class OrderProductMappingTest {
         em.persist(cap);
 
         Order order = new Order(user);
-        order.addOrderItem(new OrderItem(order, hoodie, 1, 50_000));
-        order.addOrderItem(new OrderItem(order, cap, 3, 20_000));
+        order.addOrderItem(new OrderItem(hoodie, 1, 50_000));
+        order.addOrderItem(new OrderItem(cap, 3, 20_000));
         em.persist(order);
         em.flush();
         em.clear();
@@ -50,7 +50,7 @@ public class OrderProductMappingTest {
         em.persist(product);
         em.persist(order);
 
-        OrderItem orderItem = new OrderItem(order, product, 1, 10_000);
+        OrderItem orderItem = new OrderItem(product, 1, 10_000);
         order.addOrderItem(orderItem);
         em.flush();
         em.clear();
@@ -69,7 +69,7 @@ public class OrderProductMappingTest {
         em.persist(product);
         em.persist(order);
 
-        OrderItem orderItem = new OrderItem(null, product, 1, 10_000);
+        OrderItem orderItem = new OrderItem(product, 1, 10_000);
         order.getOrderItems().add(orderItem);
         em.flush();
         em.clear();
@@ -92,8 +92,8 @@ public class OrderProductMappingTest {
         em.persist(cap);
 
         Order order = new Order(user);
-        OrderItem removed = new OrderItem(order, hoodie, 1, 50_000);
-        OrderItem kept = new OrderItem(order, cap, 3, 20_000);
+        OrderItem removed = new OrderItem(hoodie, 1, 50_000);
+        OrderItem kept = new OrderItem(cap, 3, 20_000);
         order.addOrderItem(removed);
         order.addOrderItem(kept);
         em.persist(order);
@@ -118,7 +118,7 @@ public class OrderProductMappingTest {
         em.persist(product);
 
         Order order = new Order(user);
-        OrderItem orderItem = new OrderItem(order, product, 1, 10_000);
+        OrderItem orderItem = new OrderItem(product, 1, 10_000);
         order.addOrderItem(orderItem);
         em.persist(order);
         em.flush();
@@ -145,8 +145,8 @@ public class OrderProductMappingTest {
 
         Order order1 = new Order(user1);
         Order order2 = new Order(user2);
-        order1.addOrderItem(new OrderItem(order1, product, 1, 10_000));
-        order2.addOrderItem(new OrderItem(order2, product, 2, 10_000));
+        order1.addOrderItem(new OrderItem(product, 1, 10_000));
+        order2.addOrderItem(new OrderItem(product, 2, 10_000));
         em.persist(order1);
         em.persist(order2);
         em.flush();
