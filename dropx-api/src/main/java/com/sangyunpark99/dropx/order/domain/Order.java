@@ -36,8 +36,8 @@ public class Order {
         this.orderStatus = OrderStatus.READY;
     }
 
-        public void addOrderItem(OrderItem orderItem) {
-            this.orderItems.add(orderItem);
-            orderItem.assignOrder(this);
-        }
+    public void addOrderItem(OrderItem orderItem) {
+        this.orderItems.add(orderItem);
+        orderItem.assignOrder(this);
+    }
 }
