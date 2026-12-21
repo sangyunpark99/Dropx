@@ -20,8 +20,8 @@ public class OrderProductMappingTest {
     @Test
     void Order만_persist해도_OrderItem까지_저장된다() {
         User user = new User("사람");
-        Product hoodie = new Product("후드티", "설명", 10);
-        Product cap = new Product("모자", "설명", 5);
+        Product hoodie = new Product("후드티", "설명", 10, 50_000);
+        Product cap = new Product("모자", "설명", 5, 20_000);
         em.persist(user);
         em.persist(hoodie);
         em.persist(cap);
@@ -44,7 +44,7 @@ public class OrderProductMappingTest {
     @Test
     void 영속_상태인_Order에_addOrderItem만_해도_flush_시점에_저장된다() {
         User user = new User("사람");
-        Product product = new Product("굿즈", "설명", 10);
+        Product product = new Product("굿즈", "설명", 10, 10_000);
         Order order = new Order(user);
         em.persist(user);
         em.persist(product);
@@ -63,7 +63,7 @@ public class OrderProductMappingTest {
     @Test
     void 주인이_아닌_쪽만_설정하면_OrderItem은_저장되지만_FK는_null이다() {
         User user = new User("사람");
-        Product product = new Product("굿즈", "설명", 10);
+        Product product = new Product("굿즈", "설명", 10, 10_000);
         Order order = new Order(user);
         em.persist(user);
         em.persist(product);
@@ -85,8 +85,8 @@ public class OrderProductMappingTest {
     @Test
     void 컬렉션에서_제거한_OrderItem은_orphanRemoval로_삭제된다() {
         User user = new User("사람");
-        Product hoodie = new Product("후드티", "설명", 10);
-        Product cap = new Product("모자", "설명", 5);
+        Product hoodie = new Product("후드티", "설명", 10, 50_000);
+        Product cap = new Product("모자", "설명", 5, 20_000);
         em.persist(user);
         em.persist(hoodie);
         em.persist(cap);
@@ -113,7 +113,7 @@ public class OrderProductMappingTest {
     @Test
     void Order를_삭제하면_OrderItem도_삭제되고_Product는_남는다() {
         User user = new User("사람");
-        Product product = new Product("굿즈", "설명", 10);
+        Product product = new Product("굿즈", "설명", 10, 10_000);
         em.persist(user);
         em.persist(product);
 
@@ -138,7 +138,7 @@ public class OrderProductMappingTest {
     void 같은_상품이_여러_주문에_담기면_OrderItem으로_N대M이_풀린다() {
         User user1 = new User("사람1");
         User user2 = new User("사람2");
-        Product product = new Product("굿즈", "설명", 10);
+        Product product = new Product("굿즈", "설명", 10, 10_000);
         em.persist(user1);
         em.persist(user2);
         em.persist(product);
@@ -165,7 +165,7 @@ public class OrderProductMappingTest {
     @Test
     void 같은_상품을_담은_주문_중_B를_삭제하면_B의_OrderItem만_삭제된다() {
         User user = new User("사람");
-        Product product = new Product("상품A", "설명", 10);
+        Product product = new Product("상품A", "설명", 10, 10_000);
         em.persist(user);
         em.persist(product);
 
