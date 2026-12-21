@@ -1,5 +1,7 @@
 package com.sangyunpark99.dropx.order.domain;
 
+import com.sangyunpark99.dropx.exception.BusinessException;
+import com.sangyunpark99.dropx.order.exception.OrderErrorCode;
 import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.user.domain.User;
 import org.junit.jupiter.api.Test;
@@ -128,5 +130,89 @@ public class OrderTest {
 
         assertThat(item.getOrder()).isSameAs(order);
         assertThat(order.getOrderItems()).containsExactly(item);
+    }
+
+    @Test
+    void 항목을_추가하면_총_금액이_가격_곱하기_수량만큼_누적된다() {
+        Order order = new Order(new User("사람"));
+
+        order.addOrderItem(new OrderItem(new Product("후드티", "설명", 10, 50_000), 1, 50_000));
+        order.addOrderItem(new OrderItem(new Product("모자", "설명", 5, 20_000), 3, 20_000));
+
+        assertThat(order.getTotalPrice()).isEqualTo(110_000);
+    }
+
+    @Test
+    void 결제를_시작하면_PAYMENT_PENDING이_된다() {
+        Order order = new Order(new User("사람"));
+
+        order.startPayment();
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_PENDING);
+    }
+
+    @Test
+    void READY가_아닌_주문은_결제를_시작할_수_없다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+
+        assertThatThrownBy(order::startPayment)
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INVALID_ORDER_STATUS);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_PENDING);
+    }
+
+    @Test
+    void 결제_중인_주문을_결제_완료하면_PAID가_된다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+
+        order.pay();
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void 결제를_시작하지_않은_주문은_결제_완료할_수_없다() {
+        Order order = new Order(new User("사람"));
+
+        assertThatThrownBy(order::pay)
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INVALID_ORDER_STATUS);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.READY);
+    }
+
+    @Test
+    void 결제_중인_주문을_결제_실패_처리하면_PAYMENT_FAILED가_된다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+
+        order.failPayment();
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_FAILED);
+    }
+
+    @Test
+    void 결제를_시작하지_않은_주문은_결제_실패_처리할_수_없다() {
+        Order order = new Order(new User("사람"));
+
+        assertThatThrownBy(order::failPayment)
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INVALID_ORDER_STATUS);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.READY);
+    }
+
+    @Test
+    void 이미_결제된_주문은_다시_결제하거나_실패_처리할_수_없다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+        order.pay();
+
+        assertThatThrownBy(order::pay).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(order::failPayment).isInstanceOf(BusinessException.class);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAID);
     }
 }
