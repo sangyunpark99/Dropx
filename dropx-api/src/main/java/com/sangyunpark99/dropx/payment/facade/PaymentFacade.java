@@ -16,8 +16,8 @@ public class PaymentFacade {
     private final PaymentTxService paymentTxService;
     private final PaymentClient paymentClient;
 
-    public PaymentResult pay(Long orderId){
-        PaymentCommand command = paymentTxService.prepare(orderId);
+    public PaymentResult pay(Long orderId, Long userId){
+        PaymentCommand command = paymentTxService.prepare(orderId, userId);
 
         PaymentResult result;
 
