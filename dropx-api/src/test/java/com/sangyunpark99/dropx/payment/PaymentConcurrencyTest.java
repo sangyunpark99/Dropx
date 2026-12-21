@@ -1,6 +1,5 @@
 package com.sangyunpark99.dropx.payment;
 
-import com.sangyunpark99.dropx.exception.BusinessException;
 import com.sangyunpark99.dropx.order.controller.dto.OrderCreateRequest.Item;
 import com.sangyunpark99.dropx.order.domain.OrderStatus;
 import com.sangyunpark99.dropx.order.exception.OrderErrorCode;
@@ -13,6 +12,7 @@ import com.sangyunpark99.dropx.payment.service.PaymentResult;
 import com.sangyunpark99.dropx.payment.service.PaymentResultStatus;
 import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.product.repository.ProductJpaRepository;
+import com.sangyunpark99.dropx.support.ConcurrentTaskRunner;
 import com.sangyunpark99.dropx.user.domain.User;
 import com.sangyunpark99.dropx.user.repository.UserJpaRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -23,17 +23,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -66,6 +60,8 @@ class PaymentConcurrencyTest {
     @MockitoSpyBean
     private FakePaymentClient fakePaymentClient;
 
+    private final ConcurrentTaskRunner runner = new ConcurrentTaskRunner(THREAD_POOL_SIZE, Duration.ofSeconds(60));
+
     @BeforeEach
     void setUp() {
         fakePaymentClient.willReturn(PaymentResultStatus.SUCCESS);
@@ -73,6 +69,9 @@ class PaymentConcurrencyTest {
 
     @AfterEach
     void tearDown() {
+        if (!runner.isTerminated()) {
+            throw new IllegalStateException("동시성 작업이 아직 실행 중이라 DB 정리를 하지 않습니다.");
+        }
         fakePaymentClient.willReturn(PaymentResultStatus.SUCCESS);
         jdbcTemplate.update("delete from order_item");
         jdbcTemplate.update("delete from orders");
@@ -92,13 +91,13 @@ class PaymentConcurrencyTest {
             tasks.add(() -> paymentFacade.pay(orderId, user.getId()));
         }
 
-        ConcurrentResult result = runConcurrently(tasks);
+        ConcurrentTaskRunner.Result result = runner.run(tasks);
 
         assertSoftly(softly -> {
             softly.assertThat(result.successCount()).as("결제 성공 응답 수").isEqualTo(1);
-            softly.assertThat(result.errorCount(OrderErrorCode.INVALID_ORDER_STATUS))
+            softly.assertThat(result.countErrors(OrderErrorCode.INVALID_ORDER_STATUS))
                     .as("INVALID_ORDER_STATUS 로 거절된 수").isEqualTo(requestCount - 1);
-            softly.assertThat(result.unexpectedErrors()).as("그 외 예외").isEmpty();
+            softly.assertThat(result.errorsExcept(OrderErrorCode.INVALID_ORDER_STATUS)).as("그 외 예외").isEmpty();
 
             softly.assertThat(findOrderStatus(orderId)).isEqualTo(OrderStatus.PAID);
             Product found = findProduct(hoodie.getId());
@@ -144,14 +143,14 @@ class PaymentConcurrencyTest {
             tasks.add(() -> orderService.createOrder(userId, List.of(new Item(hoodie.getId(), 1))));
         }
 
-        ConcurrentResult result = runConcurrently(tasks);
+        ConcurrentTaskRunner.Result result = runner.run(tasks);
 
         Product found = findProduct(hoodie.getId());
         System.out.printf("결제 성공 %d건, 결제 실패 %d건, 신규 주문 %d건 → stock=%d, reserved=%d%n",
                 expectedPaidCount, expectedFailedCount, newOrderCount, found.getStock(), found.getReservedStock());
 
         assertSoftly(softly -> {
-            softly.assertThat(result.unexpectedErrors()).as("예외 없이 모두 처리").isEmpty();
+            softly.assertThat(result.errorsExcept(OrderErrorCode.INVALID_ORDER_STATUS)).as("예외 없이 모두 처리").isEmpty();
             softly.assertThat(result.successCount()).isEqualTo(pendingOrderCount + newOrderCount);
             softly.assertThat(found.getStock())
                     .as("stock = 초기 재고 - 결제 성공 수량")
@@ -178,48 +177,14 @@ class PaymentConcurrencyTest {
                     new Item(cap.getId(), 1), new Item(hoodie.getId(), 1))));
         }
 
-        ConcurrentResult result = runConcurrently(tasks);
+        ConcurrentTaskRunner.Result result = runner.run(tasks);
 
         assertSoftly(softly -> {
-            softly.assertThat(result.unexpectedErrors()).as("데드락/락 타임아웃 예외 없음").isEmpty();
+            softly.assertThat(result.errorsExcept(OrderErrorCode.INVALID_ORDER_STATUS)).as("데드락/락 타임아웃 예외 없음").isEmpty();
             softly.assertThat(result.successCount()).isEqualTo(orderCountPerDirection * 2);
             softly.assertThat(findProduct(hoodie.getId()).getReservedStock()).isEqualTo(orderCountPerDirection * 2);
             softly.assertThat(findProduct(cap.getId()).getReservedStock()).isEqualTo(orderCountPerDirection * 2);
         });
-    }
-
-    private ConcurrentResult runConcurrently(List<Callable<?>> tasks) throws InterruptedException {
-        ExecutorService executor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
-        CountDownLatch start = new CountDownLatch(1);
-        CountDownLatch done = new CountDownLatch(tasks.size());
-        Queue<Object> successes = new ConcurrentLinkedQueue<>();
-        Queue<Throwable> errors = new ConcurrentLinkedQueue<>();
-
-        for (Callable<?> task : tasks) {
-            executor.submit(() -> {
-                try {
-                    start.await();
-                    Object value = task.call();
-                    successes.add(value == null ? "ok" : value);
-                } catch (Throwable t) {
-                    errors.add(t);
-                } finally {
-                    done.countDown();
-                }
-            });
-        }
-
-        start.countDown();
-        boolean finished = done.await(60, TimeUnit.SECONDS);
-        executor.shutdown();
-        assertThat(finished).as("60초 안에 모든 작업이 끝나야 한다").isTrue();
-
-        errors.stream()
-                .map(t -> t.getClass().getSimpleName() + ": " + t.getMessage())
-                .distinct()
-                .forEach(message -> System.out.println("[동시성 테스트 예외] " + message));
-
-        return new ConcurrentResult(List.copyOf(successes), List.copyOf(errors));
     }
 
     private OrderStatus findOrderStatus(long orderId) {
@@ -228,24 +193,5 @@ class PaymentConcurrencyTest {
 
     private Product findProduct(long productId) {
         return productJpaRepository.findById(productId).orElseThrow();
-    }
-
-    private record ConcurrentResult(List<Object> successes, List<Throwable> errors) {
-
-        int successCount() {
-            return successes.size();
-        }
-
-        long errorCount(OrderErrorCode errorCode) {
-            return errors.stream()
-                    .filter(e -> e instanceof BusinessException be && be.getErrorCode() == errorCode)
-                    .count();
-        }
-
-        List<Throwable> unexpectedErrors() {
-            return errors.stream()
-                    .filter(e -> !(e instanceof BusinessException be && be.getErrorCode() == OrderErrorCode.INVALID_ORDER_STATUS))
-                    .toList();
-        }
     }
 }
