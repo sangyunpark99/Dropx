@@ -29,7 +29,7 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST, orphanRemoval = true)
     private final List<OrderItem> orderItems = new ArrayList<>();
 
-    private int totalPrice;
+    private long totalPrice;
 
     private OrderStatus orderStatus;
 
