@@ -26,14 +26,14 @@ public class OrderItem {
 
     private int quantity;
 
-    private int orderPrice;
+    private int price;
 
     private LocalDateTime createdAt;
 
-    public OrderItem(Product product, int quantity, int orderPrice) {
+    public OrderItem(Product product, int quantity, int price) {
         this.product = product;
         this.quantity = quantity;
-        this.orderPrice = orderPrice;
+        this.price = price;
         this.createdAt = LocalDateTime.now();
     }
 
