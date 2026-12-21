@@ -75,7 +75,7 @@ class OrderServiceTest {
         em.flush();
         em.clear();
 
-        OrderItem orderItem = em.find(Order.class, orderId).getOrderItems().get(0);
+        OrderItem orderItem = em.find(Order.class, orderId).getOrderItems().getFirst();
         assertThat(orderItem.getPrice()).isEqualTo(50_000);
     }
 
