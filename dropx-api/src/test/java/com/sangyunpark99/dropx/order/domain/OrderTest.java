@@ -22,7 +22,7 @@ public class OrderTest {
     @Test
     void addOrderItem을_호출하면_Order와_OrderItem이_양쪽_모두_연결된다() {
         Order order = new Order(new User("사람"));
-        Product product = new Product("굿즈", "설명", 10);
+        Product product = new Product("굿즈", "설명", 10, 10_000);
         OrderItem orderItem = new OrderItem(product, 2, 10_000);
 
         order.addOrderItem(orderItem);
@@ -35,14 +35,14 @@ public class OrderTest {
     @Test
     void 하나의_주문에_여러_상품을_담을_수_있다() {
         Order order = new Order(new User("사람"));
-        Product hoodie = new Product("후드티", "설명", 10);
-        Product cap = new Product("모자", "설명", 5);
+        Product hoodie = new Product("후드티", "설명", 10, 50_000);
+        Product cap = new Product("모자", "설명", 5, 20_000);
 
         order.addOrderItem(new OrderItem(hoodie, 1, 50_000));
         order.addOrderItem(new OrderItem(cap, 3, 20_000));
 
         assertThat(order.getOrderItems())
-                .extracting(OrderItem::getProduct, OrderItem::getQuantity, OrderItem::getOrderPrice)
+                .extracting(OrderItem::getProduct, OrderItem::getQuantity, OrderItem::getPrice)
                 .containsExactly(
                         tuple(hoodie, 1, 50_000),
                         tuple(cap, 3, 20_000)
@@ -53,7 +53,7 @@ public class OrderTest {
 
     @Test
     void 같은_상품이_여러_주문에_담길_수_있다() {
-        Product product = new Product("굿즈", "설명", 10);
+        Product product = new Product("굿즈", "설명", 10, 10_000);
         Order order1 = new Order(new User("사람1"));
         Order order2 = new Order(new User("사람2"));
 
@@ -69,7 +69,7 @@ public class OrderTest {
 
     @Test
     void OrderItem은_생성_시각이_기록된다() {
-        OrderItem orderItem = new OrderItem(new Product("굿즈", "설명", 10), 1, 10_000);
+        OrderItem orderItem = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, 10_000);
 
         assertThat(orderItem.getCreatedAt()).isNotNull();
     }
@@ -78,7 +78,7 @@ public class OrderTest {
     void 다른_주문에_속한_항목을_assignOrder로_재할당하면_예외가_발생하고_기존_관계가_유지된다() {
         Order orderA = new Order(new User("사람A"));
         Order orderB = new Order(new User("사람B"));
-        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10), 1, 10_000);
+        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, 10_000);
         orderA.addOrderItem(item);
 
         assertThatThrownBy(() -> item.assignOrder(orderB))
@@ -94,7 +94,7 @@ public class OrderTest {
     void 다른_주문에_속한_항목을_addOrderItem으로_추가하면_예외가_발생하고_기존_관계가_유지된다() {
         Order orderA = new Order(new User("사람A"));
         Order orderB = new Order(new User("사람B"));
-        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10), 1, 10_000);
+        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, 10_000);
         orderA.addOrderItem(item);
 
         assertThatThrownBy(() -> orderB.addOrderItem(item))
@@ -109,7 +109,7 @@ public class OrderTest {
     @Test
     void 같은_주문에_같은_항목을_두_번_추가해도_한_번만_담긴다() {
         Order order = new Order(new User("사람"));
-        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10), 1, 10_000);
+        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, 10_000);
 
         order.addOrderItem(item);
         order.addOrderItem(item);
@@ -121,7 +121,7 @@ public class OrderTest {
     @Test
     void 같은_주문으로_assignOrder를_다시_호출해도_예외가_발생하지_않는다() {
         Order order = new Order(new User("사람"));
-        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10), 1, 10_000);
+        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, 10_000);
         order.addOrderItem(item);
 
         item.assignOrder(order);
