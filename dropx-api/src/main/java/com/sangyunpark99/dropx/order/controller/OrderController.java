@@ -2,13 +2,12 @@ package com.sangyunpark99.dropx.order.controller;
 
 import com.sangyunpark99.dropx.order.controller.dto.OrderCreateRequest;
 import com.sangyunpark99.dropx.order.service.OrderService;
+import com.sangyunpark99.dropx.payment.facade.PaymentFacade;
+import com.sangyunpark99.dropx.payment.service.PaymentResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -16,9 +15,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
+    private final PaymentFacade paymentFacade;
 
     @PostMapping
     public ResponseEntity<Long> createOrder(@Valid @RequestBody OrderCreateRequest request) {
         return ResponseEntity.ok(orderService.createOrder(request.userId(), request.items()));
+    }
+
+    @PostMapping("/{orderId}/payments")
+    public ResponseEntity<PaymentResult> confirm(@PathVariable Long orderId) {
+        return ResponseEntity.ok(paymentFacade.pay(orderId));
     }
 }
