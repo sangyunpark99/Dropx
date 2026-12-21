@@ -81,4 +81,87 @@ class ProductTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("올바른 가격을 입력해주세요.");
     }
+
+    @Test
+    void 예약하면_가용_재고가_줄고_예약_재고가_는다() {
+        Product product = new Product(NAME, DESC, 10, PRICE);
+
+        product.reserve(3);
+
+        assertThat(product.getStock()).isEqualTo(10);
+        assertThat(product.getReservedStock()).isEqualTo(3);
+        assertThat(product.getAvailableStock()).isEqualTo(7);
+    }
+
+    @Test
+    void 확정하면_실제_재고와_예약_재고가_함께_줄어든다() {
+        Product product = new Product(NAME, DESC, 10, PRICE);
+        product.reserve(3);
+
+        product.confirm(3);
+
+        assertThat(product.getStock()).isEqualTo(7);
+        assertThat(product.getReservedStock()).isZero();
+        assertThat(product.getAvailableStock()).isEqualTo(7);
+    }
+
+    @Test
+    void 해제하면_예약_재고만_줄고_가용_재고가_돌아온다() {
+        Product product = new Product(NAME, DESC, 10, PRICE);
+        product.reserve(3);
+
+        product.release(3);
+
+        assertThat(product.getStock()).isEqualTo(10);
+        assertThat(product.getReservedStock()).isZero();
+        assertThat(product.getAvailableStock()).isEqualTo(10);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void 확정_수량이_0이하면_예외(int quantity) {
+        Product product = new Product(NAME, DESC, 10, PRICE);
+        product.reserve(3);
+
+        assertThatThrownBy(() -> product.confirm(quantity))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("수량은 1이상이어야 합니다.");
+    }
+
+    @Test
+    void 예약_재고보다_많이_확정하면_예외가_발생하고_재고는_그대로다() {
+        Product product = new Product(NAME, DESC, 10, PRICE);
+        product.reserve(3);
+
+        assertThatThrownBy(() -> product.confirm(4))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("확정할 예약 재고가 부족합니다.");
+
+        assertThat(product.getStock()).isEqualTo(10);
+        assertThat(product.getReservedStock()).isEqualTo(3);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void 해제_수량이_0이하면_예외(int quantity) {
+        Product product = new Product(NAME, DESC, 10, PRICE);
+        product.reserve(3);
+
+        assertThatThrownBy(() -> product.release(quantity))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("수량은 1이상이어야 합니다.");
+    }
+
+    @Test
+    void 예약_재고보다_많이_해제하면_예외가_발생하고_재고는_그대로다() {
+        Product product = new Product(NAME, DESC, 10, PRICE);
+        product.reserve(3);
+
+        assertThatThrownBy(() -> product.release(4))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("해제할 예약 재고가 부족합니다.");
+
+        assertThat(product.getStock()).isEqualTo(10);
+        assertThat(product.getReservedStock()).isEqualTo(3);
+    }
 }
