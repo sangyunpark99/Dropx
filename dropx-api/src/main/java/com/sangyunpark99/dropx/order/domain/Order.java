@@ -37,6 +37,15 @@ public class Order {
     }
 
     public void addOrderItem(OrderItem orderItem) {
+
+        if(orderItem.getOrder() == this) {
+            return;
+        }
+
+        if(orderItem.getOrder() != null) {
+            throw new IllegalArgumentException("이미 다른 주문에 속한 항목입니다.");
+        }
+
         this.orderItems.add(orderItem);
         orderItem.assignOrder(this);
     }
