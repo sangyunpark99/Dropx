@@ -7,6 +7,7 @@ import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.product.repository.ProductJpaRepository;
 import com.sangyunpark99.dropx.user.domain.User;
 import com.sangyunpark99.dropx.user.repository.UserJpaRepository;
+import com.sangyunpark99.dropx.support.ConcurrentTaskRunner;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,7 @@ class OrderApiIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        ConcurrentTaskRunner.assertNoRunningTasks();
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
 
         user = userJpaRepository.save(new User("사람"));
@@ -67,6 +69,7 @@ class OrderApiIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        ConcurrentTaskRunner.assertNoRunningTasks();
         jdbcTemplate.update("delete from order_item");
         jdbcTemplate.update("delete from orders");
         jdbcTemplate.update("delete from products");
