@@ -37,7 +37,7 @@ public class OrderItem {
         this.createdAt = LocalDateTime.now();
     }
 
-    public void assignOrder(Order order) {
+    void assignOrder(Order order) {
         this.order = order;
     }
 }
