@@ -64,8 +64,8 @@ class OrderServiceTest {
         assertThat(order.getOrderItems())
                 .extracting(item -> item.getProduct().getId(), OrderItem::getQuantity, OrderItem::getPrice)
                 .containsExactlyInAnyOrder(
-                        tuple(hoodie.getId(), 2, 50_000),
-                        tuple(cap.getId(), 1, 20_000)
+                        tuple(hoodie.getId(), 2L, 50_000L),
+                        tuple(cap.getId(), 1L, 20_000L)
                 );
     }
 

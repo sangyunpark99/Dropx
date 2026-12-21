@@ -28,8 +28,6 @@ public class Product {
 
     private int reservedStock;
 
-    private int availableStock;
-
     private LocalDateTime createdAt;
 
     public Product(String name, String description, int stock, int price) {
@@ -40,7 +38,6 @@ public class Product {
         checkDescription(description);
 
         this.stock = stock;
-        this.availableStock = stock;
         this.name = name;
         this.description = description;
         this.createdAt = LocalDateTime.now();
@@ -52,12 +49,40 @@ public class Product {
             throw new IllegalArgumentException("수량은 1이상이어야 합니다.");
         }
 
-        if(this.availableStock < quantity) {
+        if(getAvailableStock() < quantity) {
             throw new BusinessException(ProductErrorCode.OUT_OF_STOCK);
         }
 
         this.reservedStock += quantity;
-        this.availableStock -= quantity;
+    }
+
+    public void confirm(int quantity) {
+        if(quantity <= 0) {
+            throw new IllegalArgumentException("수량은 1이상이어야 합니다.");
+        }
+
+        if(this.reservedStock < quantity) {
+            throw new IllegalStateException("확정할 예약 재고가 부족합니다.");
+        }
+
+        this.stock -= quantity;
+        this.reservedStock -= quantity;
+    }
+
+    public void release(int quantity) {
+        if(quantity <= 0) {
+            throw new IllegalArgumentException("수량은 1이상이어야 합니다.");
+        }
+
+        if(this.reservedStock < quantity) {
+            throw new IllegalStateException("해제할 예약 재고가 부족합니다.");
+        }
+
+        this.reservedStock -= quantity;
+    }
+
+    public int getAvailableStock() {
+        return this.stock - this.reservedStock;
     }
 
     private void checkStock(int quantity) {

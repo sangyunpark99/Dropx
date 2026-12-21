@@ -24,13 +24,13 @@ public class OrderItem {
     @ManyToOne(fetch = FetchType.LAZY)
     private Product product;
 
-    private int quantity;
+    private long quantity;
 
-    private int price;
+    private long price;
 
     private LocalDateTime createdAt;
 
-    public OrderItem(Product product, int quantity, int price) {
+    public OrderItem(Product product, long quantity, long price) {
         this.product = product;
         this.quantity = quantity;
         this.price = price;

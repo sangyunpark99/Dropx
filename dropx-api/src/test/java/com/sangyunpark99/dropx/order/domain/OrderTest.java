@@ -1,8 +1,11 @@
 package com.sangyunpark99.dropx.order.domain;
 
+import com.sangyunpark99.dropx.exception.BusinessException;
+import com.sangyunpark99.dropx.order.exception.OrderErrorCode;
 import com.sangyunpark99.dropx.product.domain.Product;
 import com.sangyunpark99.dropx.user.domain.User;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -44,8 +47,8 @@ public class OrderTest {
         assertThat(order.getOrderItems())
                 .extracting(OrderItem::getProduct, OrderItem::getQuantity, OrderItem::getPrice)
                 .containsExactly(
-                        tuple(hoodie, 1, 50_000),
-                        tuple(cap, 3, 20_000)
+                        tuple(hoodie, 1L, 50_000L),
+                        tuple(cap, 3L, 20_000L)
                 );
         assertThat(order.getOrderItems())
                 .allSatisfy(item -> assertThat(item.getOrder()).isEqualTo(order));
@@ -128,5 +131,176 @@ public class OrderTest {
 
         assertThat(item.getOrder()).isSameAs(order);
         assertThat(order.getOrderItems()).containsExactly(item);
+    }
+
+    @Test
+    void 항목을_추가하면_총_금액이_가격_곱하기_수량만큼_누적된다() {
+        Order order = new Order(new User("사람"));
+
+        order.addOrderItem(new OrderItem(new Product("후드티", "설명", 10, 50_000), 1, 50_000));
+        order.addOrderItem(new OrderItem(new Product("모자", "설명", 5, 20_000), 3, 20_000));
+
+        assertThat(order.getTotalPrice()).isEqualTo(110_000);
+    }
+
+    @Test
+    void 결제를_시작하면_PAYMENT_PENDING이_된다() {
+        Order order = new Order(new User("사람"));
+
+        order.startPayment();
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_PENDING);
+    }
+
+    @Test
+    void READY가_아닌_주문은_결제를_시작할_수_없다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+
+        assertThatThrownBy(order::startPayment)
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INVALID_ORDER_STATUS);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_PENDING);
+    }
+
+    @Test
+    void 결제_중인_주문을_결제_완료하면_PAID가_된다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+
+        order.pay();
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void 결제를_시작하지_않은_주문은_결제_완료할_수_없다() {
+        Order order = new Order(new User("사람"));
+
+        assertThatThrownBy(order::pay)
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INVALID_ORDER_STATUS);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.READY);
+    }
+
+    @Test
+    void 결제_중인_주문을_결제_실패_처리하면_PAYMENT_FAILED가_된다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+
+        order.failPayment();
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_FAILED);
+    }
+
+    @Test
+    void 결제를_시작하지_않은_주문은_결제_실패_처리할_수_없다() {
+        Order order = new Order(new User("사람"));
+
+        assertThatThrownBy(order::failPayment)
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INVALID_ORDER_STATUS);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.READY);
+    }
+
+    @Test
+    void 이미_결제된_주문은_다시_결제하거나_실패_처리할_수_없다() {
+        Order order = new Order(new User("사람"));
+        order.startPayment();
+        order.pay();
+
+        assertThatThrownBy(order::pay).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(order::failPayment).isInstanceOf(BusinessException.class);
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void 주문한_사용자면_소유자_검증을_통과한다() {
+        User user = new User("사람");
+        ReflectionTestUtils.setField(user, "id", 1L);
+        Order order = new Order(user);
+
+        order.validateOwner(1L);
+    }
+
+    @Test
+    void 다른_사용자거나_사용자_id가_없으면_ORDER_ACCESS_DENIED_예외가_발생한다() {
+        User user = new User("사람");
+        ReflectionTestUtils.setField(user, "id", 1L);
+        Order order = new Order(user);
+
+        assertThatThrownBy(() -> order.validateOwner(2L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.ORDER_ACCESS_DENIED);
+        assertThatThrownBy(() -> order.validateOwner(null))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.ORDER_ACCESS_DENIED);
+    }
+
+    @Test
+    void 총_금액이_long_최대값에_딱_맞으면_추가된다() {
+        Order order = new Order(new User("사람"));
+
+        order.addOrderItem(new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, Long.MAX_VALUE));
+
+        assertThat(order.getTotalPrice()).isEqualTo(Long.MAX_VALUE);
+        assertThat(order.getOrderItems()).hasSize(1);
+    }
+
+    @Test
+    void 큰_가격과_수량의_곱이_long_범위_안이면_정확히_계산된다() {
+        Order order = new Order(new User("사람"));
+        long price = Long.MAX_VALUE / 2;
+
+        order.addOrderItem(new OrderItem(new Product("굿즈", "설명", 10, 10_000), 2, price));
+
+        assertThat(order.getTotalPrice()).isEqualTo(Long.MAX_VALUE - 1);
+    }
+
+    @Test
+    void 가격과_수량의_곱이_long_범위를_넘으면_예외가_발생하고_주문_상태는_그대로다() {
+        Order order = new Order(new User("사람"));
+        OrderItem item = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 2, Long.MAX_VALUE);
+
+        assertThatThrownBy(() -> order.addOrderItem(item))
+                .isInstanceOf(ArithmeticException.class);
+
+        assertThat(order.getTotalPrice()).isZero();
+        assertThat(order.getOrderItems()).isEmpty();
+        assertThat(item.getOrder()).isNull();
+    }
+
+    @Test
+    void 합계가_long_범위를_넘으면_예외가_발생하고_기존_항목과_총_금액은_그대로다() {
+        Order order = new Order(new User("사람"));
+        OrderItem first = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 1, Long.MAX_VALUE);
+        OrderItem second = new OrderItem(new Product("모자", "설명", 10, 10_000), 1, 1);
+        order.addOrderItem(first);
+
+        assertThatThrownBy(() -> order.addOrderItem(second))
+                .isInstanceOf(ArithmeticException.class);
+
+        assertThat(order.getTotalPrice()).isEqualTo(Long.MAX_VALUE);
+        assertThat(order.getOrderItems()).containsExactly(first);
+        assertThat(second.getOrder()).isNull();
+    }
+
+    @Test
+    void 범위_초과로_실패한_뒤에도_정상_항목은_추가할_수_있다() {
+        Order order = new Order(new User("사람"));
+        OrderItem overflow = new OrderItem(new Product("굿즈", "설명", 10, 10_000), 2, Long.MAX_VALUE);
+        OrderItem normal = new OrderItem(new Product("모자", "설명", 10, 10_000), 3, 20_000);
+
+        assertThatThrownBy(() -> order.addOrderItem(overflow))
+                .isInstanceOf(ArithmeticException.class);
+        order.addOrderItem(normal);
+
+        assertThat(order.getTotalPrice()).isEqualTo(60_000);
+        assertThat(order.getOrderItems()).containsExactly(normal);
     }
 }
