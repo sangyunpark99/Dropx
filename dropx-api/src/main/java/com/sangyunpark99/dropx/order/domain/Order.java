@@ -42,11 +42,7 @@ public class Order {
             return;
         }
 
-        if(orderItem.getOrder() != null) {
-            throw new IllegalArgumentException("이미 다른 주문에 속한 항목입니다.");
-        }
-
-        this.orderItems.add(orderItem);
         orderItem.assignOrder(this);
+        this.orderItems.add(orderItem);
     }
 }
