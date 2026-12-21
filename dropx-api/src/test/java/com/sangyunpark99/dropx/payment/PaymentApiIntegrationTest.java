@@ -209,6 +209,53 @@ class PaymentApiIntegrationTest {
         verify(fakePaymentClient, never()).pay(any());
     }
 
+    @Test
+    void 여러_상품을_id_역순으로_주문하고_결제에_성공하면_모든_상품의_재고가_확정된다() throws Exception {
+        Product cap = productJpaRepository.save(new Product("모자", "설명", 5, 20_000));
+        long multiOrderId = orderService.createOrder(user.getId(), List.of(
+                new Item(cap.getId(), 2),
+                new Item(hoodie.getId(), 1)
+        ));
+
+        pay(multiOrderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"));
+
+        assertThat(findOrder(multiOrderId).getOrderStatus()).isEqualTo(OrderStatus.PAID);
+
+        Product foundHoodie = findProduct(hoodie.getId());
+        assertThat(foundHoodie.getStock()).isEqualTo(9);
+        assertThat(foundHoodie.getReservedStock()).as("setUp 주문의 예약 3개는 그대로").isEqualTo(3);
+
+        Product foundCap = findProduct(cap.getId());
+        assertThat(foundCap.getStock()).isEqualTo(3);
+        assertThat(foundCap.getReservedStock()).isZero();
+    }
+
+    @Test
+    void 여러_상품을_id_역순으로_주문하고_결제에_실패하면_모든_상품의_예약이_해제된다() throws Exception {
+        Product cap = productJpaRepository.save(new Product("모자", "설명", 5, 20_000));
+        long multiOrderId = orderService.createOrder(user.getId(), List.of(
+                new Item(cap.getId(), 2),
+                new Item(hoodie.getId(), 1)
+        ));
+        fakePaymentClient.willReturn(PaymentResultStatus.FAILED);
+
+        pay(multiOrderId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"));
+
+        assertThat(findOrder(multiOrderId).getOrderStatus()).isEqualTo(OrderStatus.PAYMENT_FAILED);
+
+        Product foundHoodie = findProduct(hoodie.getId());
+        assertThat(foundHoodie.getStock()).isEqualTo(10);
+        assertThat(foundHoodie.getReservedStock()).as("setUp 주문의 예약 3개만 남는다").isEqualTo(3);
+
+        Product foundCap = findProduct(cap.getId());
+        assertThat(foundCap.getStock()).isEqualTo(5);
+        assertThat(foundCap.getReservedStock()).isZero();
+    }
+
     private ResultActions pay(long orderId) throws Exception {
         return payAs(orderId, user.getId());
     }
