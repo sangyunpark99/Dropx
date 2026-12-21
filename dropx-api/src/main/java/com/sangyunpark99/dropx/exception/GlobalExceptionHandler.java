@@ -50,6 +50,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, ErrorResponse.of(errorCode, message), headers, errorCode.getStatus(), request);
     }
 
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        log.warn("{}: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        Object errorBody = (body instanceof ErrorResponse) ? body : ErrorResponse.of(GlobalErrorCode.from(statusCode));
+        return super.handleExceptionInternal(ex, errorBody, headers, statusCode, request);
+    }
+
     private String toMessage(FieldError fieldError) {
         return fieldError.getField() + ": " + fieldError.getDefaultMessage();
     }
