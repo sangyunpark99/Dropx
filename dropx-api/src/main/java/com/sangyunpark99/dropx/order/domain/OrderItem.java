@@ -30,8 +30,7 @@ public class OrderItem {
 
     private LocalDateTime createdAt;
 
-    public OrderItem(Order order, Product product, int quantity, int orderPrice) {
-        this.order = order;
+    public OrderItem(Product product, int quantity, int orderPrice) {
         this.product = product;
         this.quantity = quantity;
         this.orderPrice = orderPrice;
