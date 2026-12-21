@@ -1,16 +1,19 @@
 package com.sangyunpark99.dropx.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @Slf4j
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusinessException(BusinessException e) {
@@ -28,32 +31,23 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(errorCode, e.getMessage()));
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
-        ErrorCode errorCode = GlobalErrorCode.INVALID_INPUT;
-        String message = e.getBindingResult().getFieldErrors().stream()
-                .findFirst()
-                .map(this::toMessage)
-                .orElse(errorCode.getMessage());
-        log.warn("MethodArgumentNotValidException: {}", message);
-        return ResponseEntity.status(errorCode.getStatus())
-                .body(ErrorResponse.of(errorCode, message));
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(HttpMessageNotReadableException e) {
-        ErrorCode errorCode = GlobalErrorCode.INVALID_INPUT;
-        log.warn("HttpMessageNotReadableException: {}", e.getMessage());
-        return ResponseEntity.status(errorCode.getStatus())
-                .body(ErrorResponse.of(errorCode));
-    }
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception e) {
         ErrorCode errorCode = GlobalErrorCode.INTERNAL_SERVER_ERROR;
         log.error("Unexpected exception", e);
         return ResponseEntity.status(errorCode.getStatus())
                 .body(ErrorResponse.of(errorCode));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ErrorCode errorCode = GlobalErrorCode.INVALID_INPUT;
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(this::toMessage)
+                .orElse(errorCode.getMessage());
+        return handleExceptionInternal(ex, ErrorResponse.of(errorCode, message), headers, errorCode.getStatus(), request);
     }
 
     private String toMessage(FieldError fieldError) {

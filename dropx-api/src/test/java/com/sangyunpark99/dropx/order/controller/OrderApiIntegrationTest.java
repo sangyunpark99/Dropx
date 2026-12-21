@@ -21,8 +21,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -207,6 +210,30 @@ class OrderApiIntegrationTest {
         createOrder("{\"userId\": ")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("G001"));
+    }
+
+    @Test
+    void 지원하지_않는_HTTP_메서드면_405와_Allow_헤더를_응답한다() throws Exception {
+        mockMvc.perform(get("/api/orders"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", containsString("POST")))
+                .andExpect(jsonPath("$.code").value("G003"));
+    }
+
+    @Test
+    void 지원하지_않는_Content_Type이면_415를_응답한다() throws Exception {
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("주문"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("G004"));
+    }
+
+    @Test
+    void 없는_경로면_404를_응답한다() throws Exception {
+        mockMvc.perform(get("/api/unknown"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("G005"));
     }
 
     private ResultActions createOrder(String body) throws Exception {
