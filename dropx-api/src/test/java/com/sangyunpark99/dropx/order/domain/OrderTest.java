@@ -22,7 +22,7 @@ public class OrderTest {
     void addOrderItem을_호출하면_Order와_OrderItem이_양쪽_모두_연결된다() {
         Order order = new Order(new User("사람"));
         Product product = new Product("굿즈", "설명", 10);
-        OrderItem orderItem = new OrderItem(null, product, 2, 10_000);
+        OrderItem orderItem = new OrderItem(product, 2, 10_000);
 
         order.addOrderItem(orderItem);
 
@@ -37,8 +37,8 @@ public class OrderTest {
         Product hoodie = new Product("후드티", "설명", 10);
         Product cap = new Product("모자", "설명", 5);
 
-        order.addOrderItem(new OrderItem(order, hoodie, 1, 50_000));
-        order.addOrderItem(new OrderItem(order, cap, 3, 20_000));
+        order.addOrderItem(new OrderItem(hoodie, 1, 50_000));
+        order.addOrderItem(new OrderItem(cap, 3, 20_000));
 
         assertThat(order.getOrderItems())
                 .extracting(OrderItem::getProduct, OrderItem::getQuantity, OrderItem::getOrderPrice)
@@ -56,8 +56,8 @@ public class OrderTest {
         Order order1 = new Order(new User("사람1"));
         Order order2 = new Order(new User("사람2"));
 
-        OrderItem item1 = new OrderItem(order1, product, 1, 10_000);
-        OrderItem item2 = new OrderItem(order2, product, 2, 10_000);
+        OrderItem item1 = new OrderItem(product, 1, 10_000);
+        OrderItem item2 = new OrderItem(product, 2, 10_000);
         order1.addOrderItem(item1);
         order2.addOrderItem(item2);
 
@@ -68,8 +68,7 @@ public class OrderTest {
 
     @Test
     void OrderItem은_생성_시각이_기록된다() {
-        Order order = new Order(new User("사람"));
-        OrderItem orderItem = new OrderItem(order, new Product("굿즈", "설명", 10), 1, 10_000);
+        OrderItem orderItem = new OrderItem(new Product("굿즈", "설명", 10), 1, 10_000);
 
         assertThat(orderItem.getCreatedAt()).isNotNull();
     }
