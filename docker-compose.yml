@@ -15,7 +15,28 @@ services:
       - --collation-server=utf8mb4_unicode_ci
     volumes:
       - dropx-mysql-data:/var/lib/mysql
-      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pg-mysql:
+    image: mysql:8.4
+    container_name: pg-mysql
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: pg
+      MYSQL_USER: pg
+      MYSQL_PASSWORD: pg
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - pg-mysql-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
       interval: 5s
@@ -24,3 +45,4 @@ services:
 
 volumes:
   dropx-mysql-data:
+  pg-mysql-data:
