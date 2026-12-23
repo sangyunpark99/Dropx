@@ -3,6 +3,10 @@ spring:
     name: pg-api
   profiles:
     default: local
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    open-in-view: false
 
 server:
   port: 9090
