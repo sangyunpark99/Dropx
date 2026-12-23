@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Collate;
 
 import java.time.LocalDateTime;
 
@@ -20,6 +21,7 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Collate("utf8mb4_0900_bin")
     @Column(name = "payment_key", nullable = false, updatable = false)
     private String paymentKey;
 

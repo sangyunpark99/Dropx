@@ -96,6 +96,17 @@ class PaymentApproveIntegrationTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"ORDER-1", "order-1 "})
+    void 대소문자나_뒤_공백이_다른_paymentKey는_별도의_결제로_저장한다(String otherKey) {
+        paymentService.approve(new PaymentApproveRequest("order-1", "1", 50_000L));
+
+        PaymentResponse other = paymentService.approve(new PaymentApproveRequest(otherKey, "1", 50_000L));
+
+        assertThat(other.paymentKey()).isEqualTo(otherKey);
+        assertThat(paymentJpaRepository.count()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {
             """
             {"paymentKey": "order-1", "orderId": "1", "amount": 40000}
