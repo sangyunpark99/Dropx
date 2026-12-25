@@ -69,6 +69,7 @@ class PaymentPgIntegrationTest {
     private User user;
     private Product hoodie;
     private long orderId;
+    private String paymentKey;
 
     @DynamicPropertySource
     static void pgProperties(DynamicPropertyRegistry registry) {
@@ -84,6 +85,7 @@ class PaymentPgIntegrationTest {
         user = userJpaRepository.save(new User("사람"));
         hoodie = productJpaRepository.save(new Product("후드티", "설명", 10, 50_000));
         orderId = orderService.createOrder(user.getId(), List.of(new Item(hoodie.getId(), 3)));
+        paymentKey = orderJpaRepository.findById(orderId).orElseThrow().getPaymentKey();
     }
 
     @AfterEach
@@ -107,7 +109,7 @@ class PaymentPgIntegrationTest {
 
         assertThat(PG_REQUESTS).hasSize(1);
         assertThat(PG_REQUESTS.getFirst())
-                .contains("\"paymentKey\":\"order-" + orderId + "\"")
+                .contains("\"paymentKey\":\"" + paymentKey + "\"")
                 .contains("\"orderId\":\"" + orderId + "\"")
                 .contains("\"amount\":150000");
     }
@@ -119,7 +121,7 @@ class PaymentPgIntegrationTest {
         pay()
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
-                .andExpect(jsonPath("$.transactionId").value("order-" + orderId));
+                .andExpect(jsonPath("$.transactionId").value(paymentKey));
 
         assertOrderAndStock(OrderStatus.PAID, 7, 0);
     }
@@ -185,8 +187,8 @@ class PaymentPgIntegrationTest {
     private void pgResponds(String paymentStatus, String failureReason) {
         String reason = failureReason == null ? "null" : "\"" + failureReason + "\"";
         String body = """
-                {"paymentKey":"order-%d","orderId":"%d","amount":150000,"status":"%s","failureReason":%s}
-                """.formatted(orderId, orderId, paymentStatus, reason);
+                {"paymentKey":"%s","orderId":"%d","amount":150000,"status":"%s","failureReason":%s}
+                """.formatted(paymentKey, orderId, paymentStatus, reason);
         pgHandler = exchange -> send(exchange, 200, body);
     }
 

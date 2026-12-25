@@ -28,7 +28,7 @@ public class PaymentTxService {
         order.validateOwner(userId);
         order.startPayment();
 
-        return new PaymentCommand("order-" + orderId, orderId, order.getTotalPrice());
+        return new PaymentCommand(order.getPaymentKey(), orderId, order.getTotalPrice());
     }
 
     @Transactional
