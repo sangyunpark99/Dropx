@@ -6,5 +6,9 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+pg:
+  connect-timeout: 1s
+  read-timeout: 1s
+
 server:
   port: 8080

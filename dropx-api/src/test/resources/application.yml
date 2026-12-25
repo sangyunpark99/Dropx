@@ -12,3 +12,9 @@ spring:
   jdbc:
     template:
       query-timeout: 10s
+
+
+pg:
+  base-url: http://localhost:9090
+  connect-timeout: 1s
+  read-timeout: 1s
