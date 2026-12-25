@@ -42,6 +42,19 @@ public class OrderProductMappingTest {
     }
 
     @Test
+    void 결제_키는_저장한_뒤_다시_조회해도_같다() {
+        User user = new User("사람");
+        Order order = new Order(user);
+        em.persist(user);
+        em.persist(order);
+        em.flush();
+        em.clear();
+
+        Order found = em.find(Order.class, order.getId());
+        assertThat(found.getPaymentKey()).isEqualTo(order.getPaymentKey());
+    }
+
+    @Test
     void 영속_상태인_Order에_addOrderItem만_해도_flush_시점에_저장된다() {
         User user = new User("사람");
         Product product = new Product("굿즈", "설명", 10, 10_000);

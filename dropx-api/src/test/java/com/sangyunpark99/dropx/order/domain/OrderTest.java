@@ -7,6 +7,8 @@ import com.sangyunpark99.dropx.user.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -20,6 +22,16 @@ public class OrderTest {
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.READY);
         assertThat(order.getCreatedAt()).isNotNull();
         assertThat(order.getOrderItems()).isEmpty();
+    }
+
+    @Test
+    void 주문마다_서로_다른_UUID_결제_키를_가진다() {
+        User user = new User("사람");
+        Order order1 = new Order(user);
+        Order order2 = new Order(user);
+
+        assertThat(UUID.fromString(order1.getPaymentKey())).hasToString(order1.getPaymentKey());
+        assertThat(order1.getPaymentKey()).isNotEqualTo(order2.getPaymentKey());
     }
 
     @Test
