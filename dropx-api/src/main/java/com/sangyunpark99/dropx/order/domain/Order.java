@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -33,12 +34,16 @@ public class Order {
 
     private OrderStatus orderStatus;
 
+    @Column(nullable = false, unique = true, updatable = false, length = 36)
+    private String paymentKey;
+
     private LocalDateTime createdAt;
 
     public Order(User user) {
         this.user = user;
         this.createdAt = LocalDateTime.now();
         this.orderStatus = OrderStatus.READY;
+        this.paymentKey = UUID.randomUUID().toString();
     }
 
     public void addOrderItem(OrderItem orderItem) {
