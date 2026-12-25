@@ -3,11 +3,11 @@ package com.sangyunpark99.dropx.payment.external;
 import com.sangyunpark99.dropx.payment.service.PaymentCommand;
 import com.sangyunpark99.dropx.payment.service.PaymentResult;
 import com.sangyunpark99.dropx.payment.service.PaymentResultStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Primary;
 
 import static com.sangyunpark99.dropx.payment.service.PaymentResultStatus.*;
 
-@Component
+@Primary
 public class FakePaymentClient implements PaymentClient{
 
     private PaymentResultStatus nextStatus = SUCCESS;
